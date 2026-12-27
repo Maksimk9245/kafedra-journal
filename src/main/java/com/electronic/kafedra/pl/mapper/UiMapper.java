@@ -11,7 +11,6 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface UiMapper {
 
-    @Mapping(target = "role", ignore = true)
     AuthDto toDto(LoginRequest request);
 
     AuthDto toDto(RegisterRequest request);

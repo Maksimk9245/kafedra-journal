@@ -1,7 +1,7 @@
 package com.electronic.kafedra.dal.repository.jpa;
 
 import com.electronic.kafedra.dal.repository.GenericRepository;
-import jakarta.persistence.EntityNotFoundException;
+import com.electronic.kafedra.common.exception.EntityNotFoundException;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

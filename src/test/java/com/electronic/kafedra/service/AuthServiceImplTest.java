@@ -51,7 +51,7 @@ class AuthServiceImplTest {
 
     @Test
     void login_whenValidCredentials_shouldReturnToken() {
-        AuthDto dto = new AuthDto("admin", "password", null);
+        AuthDto dto = new AuthDto("admin", "password");
 
         User user = new User();
         user.setId(1L);
@@ -76,7 +76,7 @@ class AuthServiceImplTest {
 
     @Test
     void login_whenUserNotFound_shouldThrowEntityNotFoundException() {
-        AuthDto dto = new AuthDto("unknown", "password", null);
+        AuthDto dto = new AuthDto("unknown", "password");
 
         when(userRepository.findByUsername("unknown"))
                 .thenReturn(Optional.empty());
@@ -88,7 +88,7 @@ class AuthServiceImplTest {
 
     @Test
     void login_whenWrongPassword_shouldThrowAccessDeniedException() {
-        AuthDto dto = new AuthDto("admin", "wrongPassword", null);
+        AuthDto dto = new AuthDto("admin", "wrongPassword");
 
         User user = new User();
         user.setUsername("admin");
@@ -107,12 +107,12 @@ class AuthServiceImplTest {
 
     @Test
     void register_whenUsernameUnique_shouldCreateUser() {
-        AuthDto dto = new AuthDto("newuser", "password123", Role.STUDENT);
+        AuthDto dto = new AuthDto("newuser", "password123");
 
         User savedUser = new User();
         savedUser.setId(1L);
         savedUser.setUsername("newuser");
-        savedUser.setRole(Role.STUDENT);
+        savedUser.setRole(Role.GUEST);
 
         when(userRepository.existsByUsername("newuser")).thenReturn(false);
         when(passwordEncoder.encode("password123"))
@@ -124,12 +124,13 @@ class AuthServiceImplTest {
 
         assertNotNull(result);
         assertEquals("newuser", result.getUsername());
-        verify(userRepository).save(any(User.class));
+        assertEquals(Role.GUEST, result.getRole());
+        verify(userRepository).save(argThat(user -> user.getRole() == Role.GUEST));
     }
 
     @Test
     void register_whenUsernameExists_shouldThrowAlreadyExistsException() {
-        AuthDto dto = new AuthDto("existing", "password", Role.STUDENT);
+        AuthDto dto = new AuthDto("existing", "password");
 
         when(userRepository.existsByUsername("existing")).thenReturn(true);
 

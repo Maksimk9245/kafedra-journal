@@ -1,6 +1,11 @@
 server:
   port: 8080
 
+jwt:
+  # Generate with `openssl rand -base64 32` and provide through JWT_SECRET.
+  secret: ${JWT_SECRET}
+
+# Optional credentials for seeding the first administrator: ADMIN_EMAIL and ADMIN_PASSWORD.
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5434/kafedra

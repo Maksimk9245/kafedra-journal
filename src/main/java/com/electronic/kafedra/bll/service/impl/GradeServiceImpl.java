@@ -6,8 +6,10 @@ import com.electronic.kafedra.bll.service.GradeService;
 import com.electronic.kafedra.common.exception.EntityNotFoundException;
 import com.electronic.kafedra.dal.entity.Discipline;
 import com.electronic.kafedra.dal.entity.Grade;
+import com.electronic.kafedra.dal.entity.Role;
 import com.electronic.kafedra.dal.entity.Student;
 import com.electronic.kafedra.dal.entity.Teacher;
+import com.electronic.kafedra.dal.entity.User;
 import com.electronic.kafedra.dal.uow.UnitOfWork;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,10 +57,13 @@ public class GradeServiceImpl implements GradeService {
 
     @Override
     public GradeDto addGrade(GradeDto dto, Long currentUserId) {
-        Teacher teacher = uow.teachers().findByUserId(currentUserId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Teacher not found for user: " + currentUserId
-                ));
+        User user = uow.users().findById(currentUserId);
+        if (user.getRole() != Role.TEACHER) {
+            throw new com.electronic.kafedra.common.exception.AccessDeniedException(
+                    "Only teachers can create grades"
+            );
+        }
+        Teacher teacher = getTeacher(currentUserId);
 
         if (!teacher.getDisciplines().stream()
                 .anyMatch(d -> d.getId().equals(dto.getDisciplineId()))) {
@@ -95,11 +100,7 @@ public class GradeServiceImpl implements GradeService {
     @Override
     public GradeDto updateGrade(Long id, GradeDto dto, Long currentUserId) {
         Grade grade = uow.grades().findById(id);
-
-        uow.teachers().findByUserId(currentUserId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Teacher not found for user: " + currentUserId
-                ));
+        verifyCanManageGrade(grade, currentUserId);
 
         grade.setValue(dto.getValue());
         grade.setComment(dto.getComment());
@@ -109,19 +110,35 @@ public class GradeServiceImpl implements GradeService {
     @Override
     public void deleteGrade(Long id, Long currentUserId) {
         Grade grade = uow.grades().findById(id);
+        verifyCanManageGrade(grade, currentUserId);
+        uow.grades().delete(grade);
+    }
 
-        Teacher teacher = uow.teachers().findByUserId(currentUserId)
+    private Teacher getTeacher(Long userId) {
+        return uow.teachers().findByUserId(userId)
                 .orElseThrow(() -> new EntityNotFoundException(
-                        "Teacher not found for user: " + currentUserId
+                        "Teacher not found for user: " + userId
                 ));
+    }
 
-        if (!grade.getTeacher().getId().equals(teacher.getId())) {
+    private void verifyCanManageGrade(Grade grade, Long userId) {
+        User user = uow.users().findById(userId);
+        if (user.getRole() == Role.ADMIN || user.getRole() == Role.MANAGER) {
+            return;
+        }
+        if (user.getRole() != Role.TEACHER) {
             throw new com.electronic.kafedra.common.exception
                     .AccessDeniedException(
-                    "You can only delete your own grades"
+                    "Only teachers, managers, and administrators can manage grades"
             );
         }
 
-        uow.grades().delete(grade);
+        Teacher teacher = getTeacher(userId);
+        if (!grade.getTeacher().getId().equals(teacher.getId())) {
+            throw new com.electronic.kafedra.common.exception
+                    .AccessDeniedException(
+                    "You can only manage your own grades"
+            );
+        }
     }
 }

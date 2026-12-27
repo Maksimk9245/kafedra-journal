@@ -116,12 +116,12 @@
               </div>
               <div class="tg-col-actions">
                 <button
-                  v-if="gradeOf(s.id)"
+                  v-if="gradeOf(s.id) && canEditGrade(gradeOf(s.id)!)"
                   class="btn btn-secondary btn-sm"
                   @click="startEdit(s.id, gradeOf(s.id)!)"
                 >Змінити</button>
                 <button
-                  v-else
+                  v-else-if="!gradeOf(s.id)"
                   class="btn btn-primary btn-sm"
                   @click="startAdd(s.id)"
                 >Виставити</button>
@@ -180,6 +180,10 @@ const filteredStudents = computed(() => {
 
 function gradeOf(studentId: number): GradeResponse | undefined {
   return grades.value.find(g => g.studentId === studentId && g.disciplineId === selectedDisciplineId.value)
+}
+
+function canEditGrade(grade: GradeResponse): boolean {
+  return teacher.value?.id === grade.teacherId
 }
 
 function letterOf(v: number): string {
@@ -305,8 +309,9 @@ onMounted(async () => {
     allDisciplines.value = disciplines
     allGroups.value = groups
     teacher.value = teachers.find(t => t.userId === authStore.userId) ?? null
-    if (teacher.value?.disciplineIds.length) {
-      selectedDisciplineId.value = teacher.value.disciplineIds[0]
+    const firstDisciplineId = teacher.value?.disciplineIds[0]
+    if (firstDisciplineId !== undefined) {
+      selectedDisciplineId.value = firstDisciplineId
     }
   } finally {
     loadingTeacher.value = false

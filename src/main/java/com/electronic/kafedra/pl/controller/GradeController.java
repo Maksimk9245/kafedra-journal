@@ -34,7 +34,7 @@ public class GradeController {
     }
 
     @GetMapping("/student/{studentId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'TEACHER', 'STUDENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'TEACHER')")
     public ResponseEntity<List<GradeResponse>> getByStudent(
             @PathVariable Long studentId) {
         return ResponseEntity.ok(
@@ -72,7 +72,7 @@ public class GradeController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'TEACHER')")
+    @PreAuthorize("hasRole('TEACHER')")
     public ResponseEntity<GradeResponse> addGrade(
             @Valid @RequestBody CreateGradeRequest request,
             HttpServletRequest httpRequest) {
