@@ -1,6 +1,7 @@
 package com.electronic.kafedra.dal.repository.jpa.impl;
 
 import com.electronic.kafedra.dal.entity.User;
+import com.electronic.kafedra.dal.entity.Role;
 import com.electronic.kafedra.dal.repository.UserRepository;
 import com.electronic.kafedra.dal.repository.jpa.JpaGenericRepository;
 import com.electronic.kafedra.dal.repository.jpa.SpringUserRepository;
@@ -28,5 +29,10 @@ public class JpaUserRepositoryImpl
     @Override
     public boolean existsByUsername(String username) {
         return springRepo.existsByUsername(username);
+    }
+
+    @Override
+    public boolean existsByRole(Role role) {
+        return springRepo.existsByRole(role);
     }
 }

@@ -8,10 +8,13 @@ import com.electronic.kafedra.dal.entity.Discipline;
 import com.electronic.kafedra.dal.entity.Grade;
 import com.electronic.kafedra.dal.entity.Student;
 import com.electronic.kafedra.dal.entity.Teacher;
+import com.electronic.kafedra.dal.entity.Role;
+import com.electronic.kafedra.dal.entity.User;
 import com.electronic.kafedra.dal.repository.DisciplineRepository;
 import com.electronic.kafedra.dal.repository.GradeRepository;
 import com.electronic.kafedra.dal.repository.StudentRepository;
 import com.electronic.kafedra.dal.repository.TeacherRepository;
+import com.electronic.kafedra.dal.repository.UserRepository;
 import com.electronic.kafedra.dal.uow.UnitOfWork;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,6 +54,9 @@ class GradeServiceImplTest {
 
     @Mock
     private DisciplineRepository disciplineRepository;
+
+    @Mock
+    private UserRepository userRepository;
 
     @Mock
     private GradeMapper gradeMapper;
@@ -98,10 +104,12 @@ class GradeServiceImplTest {
         when(uow.teachers()).thenReturn(teacherRepository);
         when(uow.students()).thenReturn(studentRepository);
         when(uow.disciplines()).thenReturn(disciplineRepository);
+        when(uow.users()).thenReturn(userRepository);
     }
 
     @Test
     void addGrade_whenTeacherTeachesDiscipline_shouldSaveGrade() {
+        when(userRepository.findById(1L)).thenReturn(userWithRole(Role.TEACHER));
         when(teacherRepository.findByUserId(1L))
                 .thenReturn(Optional.of(teacher));
         when(studentRepository.findById(1L))
@@ -122,6 +130,7 @@ class GradeServiceImplTest {
 
     @Test
     void addGrade_whenTeacherNotFound_shouldThrowEntityNotFoundException() {
+        when(userRepository.findById(99L)).thenReturn(userWithRole(Role.TEACHER));
         when(teacherRepository.findByUserId(99L))
                 .thenReturn(Optional.empty());
 
@@ -133,6 +142,7 @@ class GradeServiceImplTest {
 
     @Test
     void addGrade_whenTeacherDoesNotTeachDiscipline_shouldThrowAccessDeniedException() {
+        when(userRepository.findById(2L)).thenReturn(userWithRole(Role.TEACHER));
         Discipline otherDiscipline = new Discipline();
         otherDiscipline.setId(99L);
 
@@ -173,6 +183,7 @@ class GradeServiceImplTest {
         updatedDto.setValue(95);
 
         when(gradeRepository.findById(1L)).thenReturn(grade);
+        when(userRepository.findById(1L)).thenReturn(userWithRole(Role.TEACHER));
         when(teacherRepository.findByUserId(1L))
                 .thenReturn(Optional.of(teacher));
         when(gradeRepository.save(any(Grade.class)))
@@ -192,6 +203,7 @@ class GradeServiceImplTest {
         anotherTeacher.setId(2L);
 
         when(gradeRepository.findById(1L)).thenReturn(grade);
+        when(userRepository.findById(2L)).thenReturn(userWithRole(Role.TEACHER));
         when(teacherRepository.findByUserId(2L))
                 .thenReturn(Optional.of(anotherTeacher));
 
@@ -208,6 +220,7 @@ class GradeServiceImplTest {
     @Test
     void deleteGrade_whenTeacherOwnsGrade_shouldDelete() {
         when(gradeRepository.findById(1L)).thenReturn(grade);
+        when(userRepository.findById(1L)).thenReturn(userWithRole(Role.TEACHER));
         when(teacherRepository.findByUserId(1L))
                 .thenReturn(Optional.of(teacher));
 
@@ -222,6 +235,7 @@ class GradeServiceImplTest {
         anotherTeacher.setId(2L);
 
         when(gradeRepository.findById(1L)).thenReturn(grade);
+        when(userRepository.findById(2L)).thenReturn(userWithRole(Role.TEACHER));
         when(teacherRepository.findByUserId(2L))
                 .thenReturn(Optional.of(anotherTeacher));
 
@@ -245,5 +259,45 @@ class GradeServiceImplTest {
         assertNotNull(result);
         assertEquals(1, result.size());
         verify(gradeRepository).findByStudentId(1L);
+    }
+
+    @Test
+    void addGrade_whenUserIsAdministrator_shouldThrowAccessDeniedException() {
+        when(userRepository.findById(1L)).thenReturn(userWithRole(Role.ADMIN));
+
+        assertThrows(
+                com.electronic.kafedra.common.exception.AccessDeniedException.class,
+                () -> gradeService.addGrade(gradeDto, 1L)
+        );
+        verify(gradeRepository, never()).save(any());
+    }
+
+    @Test
+    void updateGrade_whenAdministratorOwnsNoTeacherProfile_shouldUpdateGrade() {
+        when(gradeRepository.findById(1L)).thenReturn(grade);
+        when(userRepository.findById(99L)).thenReturn(userWithRole(Role.ADMIN));
+        when(gradeRepository.save(any(Grade.class))).thenReturn(grade);
+        when(gradeMapper.toDto(grade)).thenReturn(gradeDto);
+
+        GradeDto result = gradeService.updateGrade(1L, gradeDto, 99L);
+
+        assertEquals(90, result.getValue());
+        verify(gradeRepository).save(grade);
+    }
+
+    @Test
+    void deleteGrade_whenManagerOwnsNoTeacherProfile_shouldDeleteGrade() {
+        when(gradeRepository.findById(1L)).thenReturn(grade);
+        when(userRepository.findById(99L)).thenReturn(userWithRole(Role.MANAGER));
+
+        gradeService.deleteGrade(1L, 99L);
+
+        verify(gradeRepository).delete(grade);
+    }
+
+    private User userWithRole(Role role) {
+        User user = new User();
+        user.setRole(role);
+        return user;
     }
 }

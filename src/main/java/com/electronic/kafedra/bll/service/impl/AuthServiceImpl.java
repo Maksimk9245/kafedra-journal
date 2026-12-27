@@ -54,7 +54,7 @@ public class AuthServiceImpl implements AuthService {
         User user = new User();
         user.setUsername(dto.getUsername());
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
-        user.setRole(dto.getRole() != null ? dto.getRole() : Role.GUEST);
+        user.setRole(Role.GUEST);
 
         User saved = uow.users().save(user);
         String token = jwtService.generateToken(saved);

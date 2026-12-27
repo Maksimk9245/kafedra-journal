@@ -27,21 +27,12 @@
             <label>Пароль</label>
             <input type="password" v-model="password" placeholder="Введіть пароль (мін. 6 символів)" @keyup.enter="handleSubmit" />
           </div>
-          <div v-if="mode === 'register'" class="login-field">
-            <label>Роль</label>
-            <select v-model="role" class="login-select">
-              <option value="ADMIN">Адміністратор</option>
-              <option value="MANAGER">Менеджер</option>
-              <option value="TEACHER">Викладач</option>
-              <option value="STUDENT">Студент</option>
-            </select>
-          </div>
         </div>
 
         <div class="actions-group">
           <button
             class="btn btn-primary"
-            :disabled="loading || !username || !password || (mode === 'register' && !role)"
+            :disabled="loading || !username || !password"
             @click="handleSubmit"
           >
             {{ loading ? '...' : (mode === 'login' ? 'Увійти до системи' : 'Зареєструватись') }}
@@ -66,7 +57,6 @@ authStore.clearAuth()
 const mode = ref<'login' | 'register'>('login')
 const username = ref('')
 const password = ref('')
-const role = ref('STUDENT')
 const loading = ref(false)
 const errorMsg = ref('')
 const successMsg = ref('')
@@ -94,7 +84,7 @@ const handleSubmit = async () => {
       authStore.setAuth(res.token, res.username, res.role)
       redirectAfterLogin(res.role)
     } else {
-      const res = await authApi.register({ username: username.value, password: password.value, role: role.value })
+      const res = await authApi.register({ username: username.value, password: password.value })
       authStore.setAuth(res.token, res.username, res.role)
       redirectAfterLogin(res.role)
     }

@@ -1,6 +1,5 @@
 package com.electronic.kafedra.pl.model.request;
 
-import com.electronic.kafedra.dal.entity.Role;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -21,5 +20,4 @@ public class RegisterRequest {
     @Size(min = 6, message = "Password must be at least 6 characters")
     private String password;
 
-    private Role role;
 }
